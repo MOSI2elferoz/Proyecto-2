@@ -4,7 +4,7 @@ function buildAuthProxy(target) {
   return createProxyMiddleware({
     target,
     changeOrigin: true,
-    pathRewrite: { '^/api/auth': '/auth' },
+    pathRewrite: (path) => `/auth${path}`,
     onProxyReq: (proxyReq, req) => {
       console.log(`[gateway] -> auth: ${req.method} ${req.originalUrl}`);
     },
@@ -19,7 +19,7 @@ function buildProjectsProxy(target) {
   return createProxyMiddleware({
     target,
     changeOrigin: true,
-    pathRewrite: { '^/api/projects': '/projects' },
+    pathRewrite: (path) => `/projects${path}`,
     onProxyReq: (proxyReq, req) => {
       if (req.headers['x-user-id']) {
         proxyReq.setHeader('X-User-Id', req.headers['x-user-id']);
@@ -40,7 +40,7 @@ function buildTasksProxy(target) {
   return createProxyMiddleware({
     target,
     changeOrigin: true,
-    pathRewrite: { '^/api/tasks': '/tasks' },
+    pathRewrite: (path) => `/tasks${path}`,
     onProxyReq: (proxyReq, req) => {
       if (req.headers['x-user-id']) {
         proxyReq.setHeader('X-User-Id', req.headers['x-user-id']);

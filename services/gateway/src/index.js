@@ -45,8 +45,7 @@ app.get('/health', (req, res) => {
   res.json({ status: 'ok', service: 'api-gateway', uptime: process.uptime() });
 });
 
-app.use('/api/auth/register', buildAuthProxy(AUTH_SERVICE_URL));
-app.use('/api/auth/login', buildAuthProxy(AUTH_SERVICE_URL));
+app.use('/api/auth', buildAuthProxy(AUTH_SERVICE_URL));
 
 app.use('/api/projects',
   verifyJwtFromHeader,
