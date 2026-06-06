@@ -59,8 +59,7 @@ app.use('/api/tasks',
   buildTasksProxy(TASKS_SERVICE_URL)
 );
 
-app.use('/socket.io', buildNotificationsProxy(NOTIFICATIONS_SERVICE_URL));
-app.use('/stats', buildNotificationsProxy(NOTIFICATIONS_SERVICE_URL));
+app.use(buildNotificationsProxy(NOTIFICATIONS_SERVICE_URL, ['/socket.io', '/stats', '/test-event']));
 
 app.use((err, req, res, next) => {
   console.error('[gateway] error:', err.message);

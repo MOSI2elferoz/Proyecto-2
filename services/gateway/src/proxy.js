@@ -54,11 +54,12 @@ function buildTasksProxy(target) {
   });
 }
 
-function buildNotificationsProxy(target) {
+function buildNotificationsProxy(target, pathFilters) {
   return createProxyMiddleware({
     target,
     changeOrigin: true,
     ws: true,
+    pathFilter: pathFilters || ['/socket.io', '/stats', '/test-event'],
     onProxyReq: (proxyReq, req) => {
       console.log(`[gateway] -> notifications: ${req.method} ${req.originalUrl}`);
     },
