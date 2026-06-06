@@ -18,7 +18,7 @@ if (process.env.NODE_ENV !== 'test') {
 
 app.use(rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 200,
+  max: Number(process.env.RATE_LIMIT_MAX) || 200,
   standardHeaders: true,
   legacyHeaders: false
 }));

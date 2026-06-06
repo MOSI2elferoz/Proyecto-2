@@ -1,0 +1,10 @@
+{
+  "name": "load-tests",
+  "version": "1.0.0",
+  "description": "Pruebas de carga con k6 (Proyecto 2)",
+  "scripts": {
+    "burst": "k6 run burst-login.js",
+    "crud": "k6 run crud-projects.js",
+    "sustained": "k6 run sustained.js"
+  }
+}
