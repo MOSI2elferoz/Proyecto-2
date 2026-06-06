@@ -1,0 +1,151 @@
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: syncflow-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - syncflow-net
+    restart: unless-stopped
+
+  auth-service:
+    build: ./services/auth
+    container_name: syncflow-auth
+    environment:
+      PORT: 4001
+      DB_STORAGE: /data/auth.sqlite
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me}
+      INTERNAL_TOKEN_SECRET: ${INTERNAL_TOKEN_SECRET:-dev-internal-secret}
+      NODE_ENV: production
+    volumes:
+      - auth-data:/data
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:4001/health"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    networks:
+      - syncflow-net
+    restart: unless-stopped
+
+  projects-service:
+    build: ./services/projects
+    container_name: syncflow-projects
+    environment:
+      PORT: 4002
+      DB_STORAGE: /data/projects.sqlite
+      REDIS_URL: redis://redis:6379
+      INTERNAL_TOKEN_SECRET: ${INTERNAL_TOKEN_SECRET:-dev-internal-secret}
+      CACHE_TTL_SECONDS: 5
+      NODE_ENV: production
+    volumes:
+      - projects-data:/data
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:4002/health"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    networks:
+      - syncflow-net
+    restart: unless-stopped
+
+  tasks-service:
+    build: ./services/tasks
+    container_name: syncflow-tasks
+    environment:
+      PORT: 4003
+      DB_STORAGE: /data/tasks.sqlite
+      REDIS_URL: redis://redis:6379
+      INTERNAL_TOKEN_SECRET: ${INTERNAL_TOKEN_SECRET:-dev-internal-secret}
+      NODE_ENV: production
+    volumes:
+      - tasks-data:/data
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:4003/health"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    networks:
+      - syncflow-net
+    restart: unless-stopped
+
+  notifications-service:
+    build: ./services/notifications
+    container_name: syncflow-notifications
+    environment:
+      PORT: 4004
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost,http://localhost:80,http://localhost:5173}
+      NODE_ENV: production
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:4004/health"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    networks:
+      - syncflow-net
+    restart: unless-stopped
+
+  gateway:
+    build: ./services/gateway
+    container_name: syncflow-gateway
+    environment:
+      PORT: 5000
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost,http://localhost:80,http://localhost:5173}
+      AUTH_SERVICE_URL: http://auth-service:4001
+      PROJECTS_SERVICE_URL: http://projects-service:4002
+      TASKS_SERVICE_URL: http://tasks-service:4003
+      NOTIFICATIONS_SERVICE_URL: http://notifications-service:4004
+      NODE_ENV: production
+    ports:
+      - "5000:5000"
+    depends_on:
+      auth-service:
+        condition: service_healthy
+      projects-service:
+        condition: service_healthy
+      tasks-service:
+        condition: service_healthy
+      notifications-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:5000/health"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    networks:
+      - syncflow-net
+    restart: unless-stopped
+
+volumes:
+  auth-data:
+  projects-data:
+  tasks-data:
+
+networks:
+  syncflow-net:
+    driver: bridge
