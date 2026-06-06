@@ -1,0 +1,12 @@
+node_modules
+.git
+.env
+*.sqlite
+data
+dist
+coverage
+.vscode
+.idea
+.DS_Store
+npm-debug.log
+load-tests/results
